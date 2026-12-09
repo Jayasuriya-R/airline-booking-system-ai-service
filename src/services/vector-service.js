@@ -53,7 +53,40 @@ async function insertVector(text, vector, metadata = {}) {
     }
 }
 
+async function bulkInsertVectors(chunks) {
+    try {
+        if (!chunks.length) {
+            return [];
+        }
+
+        const points = chunks.map(chunk => ({
+            id: randomUUID(),
+
+            vector: chunk.embedding,
+
+            payload: {
+                documentId: chunk.documentId,
+                chunkIndex: chunk.chunkIndex,
+                pageNumber: chunk.pageNumber,
+                text: chunk.text
+            }
+        }));
+
+        await qdrant.upsert(COLLECTION_NAME, {
+            wait: true,
+            points
+        });
+
+        return points.map(point => point.id);
+
+    } catch (error) {
+        console.error('Bulk vector insertion failed:', error);
+        throw error;
+    }
+}
+
 module.exports = {
     createCollection,
-    insertVector
+    insertVector,
+    bulkInsertVectors
 };
